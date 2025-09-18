@@ -1,0 +1,73 @@
+# Root
+.DS_Store
+*.log
+logs/
+.git-credentials
+
+# Env files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Node / Next.js
+node_modules/
+.next/
+.next-cache/
+.next-static/
+out/
+coverage/
+.nyc_output/
+.pnpm-store/
+.yarn/*
+!.yarn/releases
+!.yarn/plugins
+!.yarn/sdks
+!.yarn/versions
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+.yarnrc.yml
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.vercel/
+.turbo/
+.playwright/
+playwright-report/
+test-results/
+
+# Frontend build artifacts
+build/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.venv/
+venv/
+.envrc
+.coverage*
+htmlcov/
+.eggs/
+*.egg-info/
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Docker / Compose (local state)
+volumes/
+.tmp/
+.cache/
+
+# OS
+Thumbs.db
