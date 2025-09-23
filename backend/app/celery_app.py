@@ -1,9 +1,7 @@
+# app/celery_app.py
 from __future__ import annotations
-
 from celery import Celery
-
 from .settings import get_settings
-
 
 def create_celery_app() -> Celery:
     settings = get_settings()
@@ -11,9 +9,8 @@ def create_celery_app() -> Celery:
         "flowspark",
         broker=settings.CELERY_BROKER_URL,
         backend=settings.CELERY_RESULT_BACKEND,
-        include=["backend.tasks.ping"],
+        include=["app.tasks.ping"],  # тут только строка-путь, БЕЗ импорта
     )
-    # Basic sane defaults
     app.conf.update(
         task_default_queue="default",
         task_acks_late=True,
@@ -24,8 +21,9 @@ def create_celery_app() -> Celery:
         timezone="UTC",
         enable_utc=True,
     )
+    # Дополнительно можно использовать автодискавер,
+    # если будут другие пакеты с tasks.py:
+    # app.autodiscover_tasks(packages=["app"])
     return app
 
-
 celery_app = create_celery_app()
-

@@ -1,0 +1,60 @@
+# --- Node.js ---
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-store
+.pnpm-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# --- Next.js ---
+.next
+out
+.next-cache
+.next-static
+
+# --- Test / Coverage ---
+coverage
+test-results
+playwright-report
+playwright/.cache
+jest-html-reporters-*
+cypress/
+
+# --- Logs ---
+*.log
+logs/
+*.local
+
+# --- Build ---
+dist
+build
+
+# --- Env files (секреты) ---
+.env
+.env.*
+!.env.example
+
+# --- Git / VCS ---
+.git
+.gitignore
+.gitattributes
+
+# --- Docker ---
+Dockerfile
+dockerfile
+.dockerignore
+
+# --- IDE / Editor ---
+.vscode
+.idea
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# --- OS ---
+.DS_Store
+Thumbs.db

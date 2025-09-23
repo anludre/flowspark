@@ -1,0 +1,18 @@
+{
+  "name": "FlowSpark",
+  "id": "flowspark-plugin",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui/index.html",
+  "editorType": ["figma", "figjam"],
+  "documentAccess": "dynamic",
+  "networkAccess": {
+    "allowedDomains": [
+      "https://api.flowspark.aitestapp.ru",
+      "http://localhost:8000",
+      "http://127.0.0.1:8000",
+      "https://www.figma.com"
+    ],
+    "reasoning": "Плагин обращается к публичному backend API FlowSpark"
+  }
+}

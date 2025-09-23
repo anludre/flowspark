@@ -1,0 +1,51 @@
+# ---------- build stage ----------
+  FROM node:20-alpine AS builder
+
+  # В builder НЕ ставим NODE_ENV=production — нужны devDeps (tailwind/postcss)
+  ENV NEXT_TELEMETRY_DISABLED=1
+  
+  WORKDIR /app
+  
+  # 1) deps
+  COPY package.json package-lock.json* ./
+  RUN if [ -f package-lock.json ]; then \
+        npm ci --no-audit --no-fund; \
+      else \
+        npm install --no-audit --no-fund; \
+      fi
+  
+  # 2) src
+  COPY . .
+  
+  # 3) гарантируем наличие public/, чтобы рантайм COPY не падал
+  RUN mkdir -p public
+  
+  # 4) build + вычищаем devDeps из node_modules
+  RUN npm run build && npm prune --omit=dev
+  
+  # ---------- runtime stage ----------
+  FROM node:20-alpine AS runner
+  
+  ENV NODE_ENV=production \
+      NEXT_TELEMETRY_DISABLED=1 \
+      PORT=3000
+  
+  WORKDIR /app
+  
+  # непривилегированный пользователь
+  RUN adduser -D -h /home/nodeapp nodeapp
+  
+  # минимально необходимое
+  COPY --from=builder /app/.next ./.next
+  COPY --from=builder /app/node_modules ./node_modules
+  COPY --from=builder /app/public ./public
+  COPY --from=builder /app/package.json ./package.json
+  # при желании:
+  # COPY --from=builder /app/next.config.mjs ./next.config.mjs
+  
+  RUN chown -R nodeapp:nodeapp /app
+  USER nodeapp
+  
+  EXPOSE 3000
+  CMD ["npm","run","start","-p","3000"]
+  

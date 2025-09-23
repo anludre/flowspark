@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .settings import get_settings
 from .routers import health as health_router
 from .routers import webhook as webhook_router
+from .routers import supabase as supabase_router
 
 
 def create_app() -> FastAPI:
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     # Routers
     app.include_router(health_router.router)
     app.include_router(webhook_router.router)
+    app.include_router(supabase_router.router)
 
     return app
 

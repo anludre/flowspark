@@ -1,0 +1,21 @@
+# --- Git / CI ---
+.git
+.gitignore
+.dockerignore
+.github
+.gitlab-ci.yml
+
+# --- Env / Docker ---
+.env
+.env.*
+*.log
+docker-compose*
+Dockerfile*
+
+# --- IDE / OS ---
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

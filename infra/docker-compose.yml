@@ -1,47 +1,65 @@
-version: '3.9'
+version: "3.9"
+
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-h", "127.0.0.1", "-p", "6379", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
   backend:
     build:
-      context: ..
-      dockerfile: infra/Dockerfile.backend
+      context: ../backend
+      dockerfile: ./dockerfile
     env_file:
       - ../.env
+    working_dir: /app
+    # ВАЖНО: приложение — app.main:app (а не backend.app.main:app)
+    command: ["gunicorn","-k","uvicorn.workers.UvicornWorker","app.main:app","-b","0.0.0.0:8000","-w","4"]
     ports:
       - "${BACKEND_PORT:-8000}:8000"
-    working_dir: /app
-    command: ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/healthz', timeout=2).getcode()==200 else sys.exit(1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
 
   worker:
     build:
-      context: ..
-      dockerfile: infra/Dockerfile.backend
+      context: ../backend
+      dockerfile: ./dockerfile
     env_file:
       - ../.env
     working_dir: /app
-    command: ["celery", "-A", "backend.app.celery_app.celery_app", "worker", "--loglevel=INFO", "-Q", "default"]
+    # ВАЖНО: Celery app тоже из пакета app.*
+    command: ["celery","-A","app.celery_app.celery_app","worker","--loglevel=INFO","-Q","default"]
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
 
   frontend:
     build:
-      context: ..
-      dockerfile: infra/Dockerfile.frontend
+      context: ../frontend
+      dockerfile: ./dockerfile
     env_file:
-      - ../.env
-    environment:
-      NEXT_PUBLIC_BACKEND_URL: http://backend:8000
-      FRONTEND_PORT: ${FRONTEND_PORT:-3000}
+      - ../.env.frontend
+    # В Dockerfile фронта уже задан CMD (node server.js / либо next start) — здесь не переопределяем
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
-    working_dir: /app
-    command: ["npm", "run", "dev"]
     depends_on:
-      - backend
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

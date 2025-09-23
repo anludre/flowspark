@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FlowSpark Plugin UI</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif; margin: 0; padding: 16px; }
+      .container { display: flex; flex-direction: column; gap: 12px; width: 320px; }
+      .row { display: flex; gap: 8px; }
+      label { font-size: 12px; color: #666; }
+      textarea { width: 100%; min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; padding: 8px; }
+      button { appearance: none; border: 1px solid #999; background: #f5f5f5; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+      button.primary { background: #0ea5e9; border-color: #0ea5e9; color: white; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .hint { font-size: 12px; color: #777; }
+      .status { font-size: 12px; color: #0b8a3c; }
+      .error { color: #b91c1c; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h3 style="margin:0">FlowSpark — генерация из JSON</h3>
+      <p class="hint">Вставьте JSON согласно схемам в docs/plugin/*.md</p>
+
+      <div>
+        <label for="jsonInput">Входной JSON</label>
+        <textarea id="jsonInput" placeholder='{"designSystem": { ... }}'></textarea>
+      </div>
+
+      <div class="row">
+        <button id="generateBtn" class="primary">Сгенерировать</button>
+        <button id="closeBtn">Закрыть</button>
+      </div>
+
+      <div id="status" class="status" aria-live="polite"></div>
+    </div>
+
+    <script>
+      const jsonInput = document.getElementById('jsonInput');
+      const generateBtn = document.getElementById('generateBtn');
+      const closeBtn = document.getElementById('closeBtn');
+      const statusEl = document.getElementById('status');
+
+      function setStatus(msg, isError = false) {
+        statusEl.textContent = msg || '';
+        statusEl.classList.toggle('error', !!isError);
+      }
+
+      function safeParse(text) {
+        try {
+          return [JSON.parse(text), null];
+        } catch (e) {
+          return [null, e];
+        }
+      }
+
+      generateBtn.addEventListener('click', () => {
+        setStatus('Отправка запроса на генерацию...');
+        const [payload, err] = safeParse(jsonInput.value.trim() || '{}');
+        if (err) {
+          setStatus('Некорректный JSON: ' + err.message, true);
+          return;
+        }
+        parent.postMessage({ pluginMessage: { type: 'flowspark:generate', payload } }, '*');
+      });
+
+      closeBtn.addEventListener('click', () => {
+        parent.postMessage({ pluginMessage: { type: 'flowspark:close' } }, '*');
+      });
+
+      window.onmessage = (event) => {
+        const msg = event.data && event.data.pluginMessage;
+        if (!msg) return;
+        if (msg.type === 'flowspark:status') {
+          setStatus(String(msg.message || ''));
+        } else if (msg.type === 'flowspark:error') {
+          setStatus(String(msg.message || 'Неизвестная ошибка'), true);
+        }
+      };
+    </script>
+  </body>
+  </html>
+
+

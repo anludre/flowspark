@@ -1,0 +1,87 @@
+# docker-compose.prod.yml
+# version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-h", "127.0.0.1", "-p", "6379", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ./dockerfile
+    env_file:
+      - ../.env.production
+      - ../.env.production.backend
+    environment:
+      ENV: production
+    working_dir: /app
+    command: ["gunicorn","-k","uvicorn.workers.UvicornWorker","app.main:app","-b","0.0.0.0:8000","-w","4"]
+    ports:
+      - "127.0.0.1:8000:8000"   # наружу — через nginx
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/healthz', timeout=2).getcode()==200 else sys.exit(1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ../backend
+      dockerfile: ./dockerfile
+    env_file:
+      - ../.env.production
+      - ../.env.production.backend
+    environment:
+      ENV: production
+      PYTHONPATH: /app
+      CELERY_APP: app.celery_app:celery_app
+    working_dir: /app
+    command: >
+      sh -lc "celery -A app.celery_app:celery_app worker --loglevel=INFO -Q default"
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ./dockerfile
+    env_file:
+      - ../.env.production
+    environment:
+      NODE_ENV: production
+    working_dir: /app
+    command: ["npm","run","start"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://localhost:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
